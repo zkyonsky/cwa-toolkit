@@ -257,11 +257,40 @@ class UploadDataController extends Controller
             }
         }
 
+        $now = now();
+        $canUpsert = in_array('gov_code', $header, true) && in_array('year', $header, true);
+
+        if ($canUpsert) {
+            // Deduplicate rows within the same CSV by (gov_code, year), keeping the last occurrence
+            $deduped = [];
+            foreach ($rows as $r) {
+                $rowData = $r['data'];
+                $rowData['created_at'] = $now;
+                $rowData['updated_at'] = $now;
+                $key = ($rowData['gov_code'] ?? '') . '|' . ($rowData['year'] ?? '');
+                $deduped[$key] = $rowData;
+            }
+            $payloads = array_values($deduped);
+            $updateColumns = array_values(array_diff(array_keys($payloads[0] ?? []), ['gov_code', 'year', 'created_at']));
+        } else {
+            $payloads = array_map(function ($r) use ($now) {
+                $rowData = $r['data'];
+                $rowData['created_at'] = $now;
+                $rowData['updated_at'] = $now;
+                return $rowData;
+            }, $rows);
+            $updateColumns = [];
+        }
+
         DB::beginTransaction();
         try {
-            foreach ($rows as $r) {
-                DB::table($table)->insert($r['data']);
-                $imported++;
+            foreach (array_chunk($payloads, 500) as $chunk) {
+                if ($canUpsert && !empty($updateColumns)) {
+                    DB::table($table)->upsert($chunk, ['gov_code', 'year'], $updateColumns);
+                } else {
+                    DB::table($table)->insert($chunk);
+                }
+                $imported += count($chunk);
             }
             DB::commit();
         } catch (\Exception $e) {

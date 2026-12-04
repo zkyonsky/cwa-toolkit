@@ -26,8 +26,9 @@ class FinancialConditionController extends Controller
         $endYear = $request->query('end_year', $latestRealYear);
         $startYear = $request->query('start_year', $endYear - 2);
         $years = range($startYear, $endYear);
+        $budgetYears = range($startYear - 1, $endYear);
 
-        $budgetReals = $gov->budget_real()->whereIn('year', $years)->get()->keyBy('year');
+        $budgetReals = $gov->budget_real()->whereIn('year', $budgetYears)->get()->keyBy('year');
         $sectoralGdps = $gov->sectoral_gdp()->whereIn('year', $years)->get()->keyBy('year');
 
         $financialData = [];
@@ -45,7 +46,7 @@ class FinancialConditionController extends Controller
                     + $gdp->health_social_service + $gdp->other_service;
             }
 
-            $prevBr = $gov->budget_real()->where('year', $year - 1)->first();
+            $prevBr = $budgetReals->get($year - 1);
             $prevPad = $prevBr ? ($prevBr->pad_after_cleansing ?? 0) : 0;
             $currentPad = $br ? ($br->pad_after_cleansing ?? 0) : 0;
             $padGrowth = $prevPad > 0 ? (($currentPad - $prevPad) / $prevPad) * 100 : 0;

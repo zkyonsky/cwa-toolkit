@@ -60,38 +60,55 @@ class EconomyConditionController extends Controller
             ]
         );
 
-        $compareIndicators = Economy_indicator::where('year', $year)
-            ->whereHas('gov', function ($query) use ($govLevel) {
-                $query->where('level', $govLevel);
-            })
-            ->get();
+        $agg = Economy_indicator::query()
+            ->join('govs', 'govs.code', '=', 'economy_indicators.gov_code')
+            ->where('economy_indicators.year', $year)
+            ->where('govs.level', $govLevel)
+            ->selectRaw('
+                MIN(economy_indicators.poverty) as min_poverty,
+                AVG(economy_indicators.poverty) as avg_poverty,
+                MAX(economy_indicators.poverty) as max_poverty,
+                MIN(economy_indicators.unemployment) as min_unemployment,
+                AVG(economy_indicators.unemployment) as avg_unemployment,
+                MAX(economy_indicators.unemployment) as max_unemployment,
+                MIN(economy_indicators.hdci) as min_hdci,
+                AVG(economy_indicators.hdci) as avg_hdci,
+                MAX(economy_indicators.hdci) as max_hdci,
+                MIN(economy_indicators.gdp_perkapita) as min_gdp_perkapita,
+                AVG(economy_indicators.gdp_perkapita) as avg_gdp_perkapita,
+                MAX(economy_indicators.gdp_perkapita) as max_gdp_perkapita,
+                MIN(economy_indicators.gdp_growth) as min_gdp_growth,
+                AVG(economy_indicators.gdp_growth) as avg_gdp_growth,
+                MAX(economy_indicators.gdp_growth) as max_gdp_growth
+            ')
+            ->first();
 
         $comparison = [
             'poverty' => [
-                'min' => $compareIndicators->min('poverty') ?? 0,
-                'avg' => $compareIndicators->avg('poverty') ?? 0,
-                'max' => $compareIndicators->max('poverty') ?? 0,
+                'min' => $agg?->min_poverty ?? 0,
+                'avg' => $agg?->avg_poverty ?? 0,
+                'max' => $agg?->max_poverty ?? 0,
             ],
             'unemployment' => [
-                'min' => $compareIndicators->min('unemployment') ?? 0,
-                'avg' => $compareIndicators->avg('unemployment') ?? 0,
-                'max' => $compareIndicators->max('unemployment') ?? 0,
+                'min' => $agg?->min_unemployment ?? 0,
+                'avg' => $agg?->avg_unemployment ?? 0,
+                'max' => $agg?->max_unemployment ?? 0,
             ],
             'hdci' => [
-                'min' => $compareIndicators->min('hdci') ?? 0,
-                'avg' => $compareIndicators->avg('hdci') ?? 0,
-                'max' => $compareIndicators->max('hdci') ?? 0,
+                'min' => $agg?->min_hdci ?? 0,
+                'avg' => $agg?->avg_hdci ?? 0,
+                'max' => $agg?->max_hdci ?? 0,
             ],
             'gdp_perkapita' => [
-                'min' => $compareIndicators->min('gdp_perkapita') ?? 0,
-                'avg' => $compareIndicators->avg('gdp_perkapita') ?? 0,
-                'max' => $compareIndicators->max('gdp_perkapita') ?? 0,
+                'min' => $agg?->min_gdp_perkapita ?? 0,
+                'avg' => $agg?->avg_gdp_perkapita ?? 0,
+                'max' => $agg?->max_gdp_perkapita ?? 0,
             ],
             'gdp_growth' => [
-                'min' => $compareIndicators->min('gdp_growth') ?? 0,
-                'avg' => $compareIndicators->avg('gdp_growth') ?? 0,
-                'max' => $compareIndicators->max('gdp_growth') ?? 0,
-            ]
+                'min' => $agg?->min_gdp_growth ?? 0,
+                'avg' => $agg?->avg_gdp_growth ?? 0,
+                'max' => $agg?->max_gdp_growth ?? 0,
+            ],
         ];
 
         return Inertia::render('assessmentDetail/EditEconomyCondition', [

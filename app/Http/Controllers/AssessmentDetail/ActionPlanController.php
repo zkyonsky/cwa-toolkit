@@ -4,7 +4,9 @@ namespace App\Http\Controllers\AssessmentDetail;
 
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
+use App\Models\ActionPlan;
 use App\Models\Assessment;
 use App\Models\Challenge;
 
@@ -52,15 +54,26 @@ class ActionPlanController extends Controller
             'actionPlans' => 'required|array',
         ]);
 
-        $assessment->actionPlans()->delete();
+        DB::transaction(function () use ($request, $assessment) {
+            $assessment->actionPlans()->delete();
 
-        foreach ($request->actionPlans as $plan) {
-            $assessment->actionPlans()->create([
-                'conclusion' => $plan['conclusion'] ?? '',
-                'challenge' => $plan['challenge'] ?? '',
-                'action_plan' => $plan['action_plan'] ?? '',
-            ]);
-        }
+            $now = now();
+            $rows = [];
+            foreach ($request->actionPlans as $plan) {
+                $rows[] = [
+                    'assessment_id' => $assessment->id,
+                    'conclusion' => $plan['conclusion'] ?? '',
+                    'challenge' => $plan['challenge'] ?? '',
+                    'action_plan' => $plan['action_plan'] ?? '',
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
+            }
+
+            if (!empty($rows)) {
+                ActionPlan::insert($rows);
+            }
+        });
 
         return redirect()->route("assessment-details.report.show", $assessment->id)->with("message", "Form Assessment berhasil diselesaikan, silakan lihat Laporan!");
     }

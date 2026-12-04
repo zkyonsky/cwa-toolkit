@@ -152,8 +152,7 @@ class IndicativeRatingController extends Controller
         // Tujuan: Mengevaluasi kualitas pencatatan dari riwayat opini WTP dan WDP dari BPK 3 tahun terakhir.
         // Sumber Parameter: Relasi budget_real dari model Gov (field bpk_opinion).
         // Diproses di: QuantitativeRatingService->calculate() -> kualitas_pencatatan_keuangan()
-        $years = $gov->budget_real()->latest()->limit(3)->get()->pluck('year')->toArray();
-        $budgetReals = $gov->budget_real()->whereIn('year', $years)->get();
+        $budgetReals = $gov->budget_real()->orderByDesc('year')->limit(3)->get(['year', 'bpk_opinion']);
         $wtpCount = $budgetReals->where('bpk_opinion', 'WTP')->count();
         $wdpCount = $budgetReals->where('bpk_opinion', 'WDP')->count();
         $syaratMinimum = ($wdpCount + $wtpCount >= 3) ? 'Memenuhi syarat minimum' : 'Tidak memenuhi syarat minimum';

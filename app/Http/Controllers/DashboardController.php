@@ -15,31 +15,39 @@ class DashboardController extends Controller
     public function index(Request $request)
     {
         $user = auth()->user();
-        $govs = Gov::orderBy('name')->get(['code', 'name']);
+        $isUserRole = $user->hasRole('User');
         $selectedGovCode = $request->query('gov_code');
+        $assessee = null;
 
-        if ($user->hasRole('User')) {
-            $assessee = Assessee::with('gov')->where('user_id', $user->id)->first();
+        if ($isUserRole) {
+            $assessee = Assessee::with('gov:id,code,name')->where('user_id', $user->id)->first();
             if ($assessee && $assessee->gov) {
                 $selectedGovCode = $assessee->gov->code;
-                $govs = Gov::where('code', $selectedGovCode)->get(['code', 'name']);
+                $govs = collect([['code' => $assessee->gov->code, 'name' => $assessee->gov->name]]);
             } else {
                 // User has no assessee record, restrict them
                 $selectedGovCode = null;
                 $govs = collect();
             }
-        } elseif (!$selectedGovCode) {
-            $aceh = Gov::where('name', 'Aceh')->first();
-            $selectedGovCode = $aceh ? $aceh->code : ($govs->first()->code ?? null);
+        } else {
+            $govs = Gov::orderBy('name')->get(['code', 'name']);
+            if (!$selectedGovCode) {
+                $aceh = $govs->firstWhere('name', 'Aceh');
+                $selectedGovCode = $aceh ? $aceh->code : ($govs->first()->code ?? null);
+            }
         }
 
-        $budgetReals = Budget_real::where('gov_code', $selectedGovCode)->get();
+        // Ambil maksimal 4 tahun terakhir (3 tahun chart + 1 tahun sebelumnya untuk hitung pertumbuhan PAD)
+        $budgetReals = $selectedGovCode !== null
+            ? Budget_real::where('gov_code', $selectedGovCode)
+                ->orderByDesc('year')
+                ->orderByDesc('updated_at')
+                ->orderByDesc('id')
+                ->limit(4)
+                ->get()
+            : collect();
 
-        // Ambil data assessment terakhir untuk tahun yang berulang, lalu pilih 3 tahun terakhir yang tersedia
         $allUniqueBudgetReals = $budgetReals
-            ->sortByDesc(function ($item) {
-                return [$item->updated_at ? $item->updated_at->timestamp : 0, $item->id];
-            })
             ->unique('year')
             ->keyBy('year');
 
@@ -52,22 +60,19 @@ class DashboardController extends Controller
 
         $processedData = $this->processChartData($selectedBudgetReals, $allUniqueBudgetReals);
 
-        // Fetch user's assessments if role is User
+        // Fetch user's assessments if role is User (reuse $assessee)
         $userAssessments = [];
-        if ($user->hasRole('User')) {
-            $assessee = Assessee::where('user_id', $user->id)->first();
-            if ($assessee) {
-                $userAssessments = Assessment::where('assessee_id', $assessee->id)
-                    ->select('id', 'assessee_id', 'date', 'economy_condition', 'financial_condition', 'indicative_rating', 'final_rating')
-                    ->with('assessee.gov:code,name')
-                    ->orderBy('date', 'desc')
-                    ->get();
-            }
+        if ($isUserRole && $assessee) {
+            $userAssessments = Assessment::where('assessee_id', $assessee->id)
+                ->select('id', 'assessee_id', 'date', 'economy_condition', 'financial_condition', 'indicative_rating', 'final_rating')
+                ->with('assessee.gov:id,code,name')
+                ->orderBy('date', 'desc')
+                ->get();
         }
 
         // Fetch admin stats for non-User roles
         $adminStats = null;
-        if (!$user->hasRole('User')) {
+        if (!$isUserRole) {
             $totalAssessedPemda = Assessment::distinct('assessee_id')->count('assessee_id');
             $totalMemadaiPemda = Assessment::where('final_rating', 'Memadai')
                 ->distinct('assessee_id')

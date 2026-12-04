@@ -13,18 +13,22 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('budget_reals', function (Blueprint $table) {
-            $table->integer('gov_code')->unsigned()->nullable()->after('id');
-            $table->foreign('gov_code')->references('code')->on('govs')->onDelete('set null');
-        });
+        if (!Schema::hasColumn('budget_reals', 'gov_code')) {
+            Schema::table('budget_reals', function (Blueprint $table) {
+                $table->integer('gov_code')->unsigned()->nullable()->after('id');
+                $table->foreign('gov_code')->references('code')->on('govs')->onDelete('set null');
+            });
+        }
     }
 
     public function down(): void
     {
-        Schema::table('budget_reals', function (Blueprint $table) {
-            $table->dropForeign(['gov_code']);
-            $table->dropColumn('gov_code');
-        });
+        if (Schema::hasColumn('budget_reals', 'gov_code')) {
+            Schema::table('budget_reals', function (Blueprint $table) {
+                $table->dropForeign(['gov_code']);
+                $table->dropColumn('gov_code');
+            });
+        }
     }
 };
 

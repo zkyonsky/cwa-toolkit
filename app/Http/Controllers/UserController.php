@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use App\Models\User;
 use App\Models\Gov;
 use App\Models\Assessee;
 use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 
 class UserController extends Controller
 {
@@ -151,6 +153,7 @@ class UserController extends Controller
         $skipped = 0;
         $errors = [];
         $rowNumber = 1;
+        $parsedRows = [];
 
         while (($row = fgetcsv($handle)) !== false) {
             $rowNumber++;
@@ -166,6 +169,7 @@ class UserController extends Controller
                     $data[trim($key)] = isset($row[$index]) ? $row[$index] : null;
                 }
             }
+
             // Validate required fields
             if (empty($data['name']) || empty($data['email']) || empty($data['password']) || empty($data['role'])) {
                 $skipped++;
@@ -173,52 +177,130 @@ class UserController extends Controller
                 continue;
             }
 
-            // Check if email already exists
-            if (User::where('email', trim($data['email']))->exists()) {
-                $skipped++;
-                $errors[] = "Row {$rowNumber}: Email '{$data['email']}' already exists.";
-                continue;
-            }
-
-            // Check if role exists
-            $roleName = trim($data['role']);
-            if (!Role::where('name', $roleName)->exists()) {
-                $skipped++;
-                $errors[] = "Row {$rowNumber}: Role '{$roleName}' does not exist.";
-                continue;
-            }
-
-            // Create user
-            $user = User::create([
+            $parsedRows[] = [
+                'row_number' => $rowNumber,
                 'name' => trim($data['name']),
                 'email' => trim($data['email']),
-                'password' => bcrypt(trim($data['password'])),
-            ]);
-
-            $user->assignRole($roleName);
-
-            // Create assessee if applicable
-            $isAssessee = isset($data['assessee']) && strtolower(trim($data['assessee'])) === 'yes';
-            if ($isAssessee) {
-                if (!empty($data['gov_id'])) {
-                    $govId = trim($data['gov_id']);
-                    if (Gov::where('id', $govId)->exists()) {
-                        Assessee::create([
-                            'user_id' => $user->id,
-                            'gov_id' => $govId,
-                        ]);
-                    } else {
-                        $errors[] = "Row {$rowNumber}: User created but Gov ID '{$govId}' does not exist, assessee not assigned.";
-                    }
-                } else {
-                    $errors[] = "Row {$rowNumber}: User created but Gov ID is missing, assessee not assigned.";
-                }
-            }
-
-            $imported++;
+                'password' => trim($data['password']),
+                'role' => trim($data['role']),
+                'is_assessee' => isset($data['assessee']) && strtolower(trim($data['assessee'])) === 'yes',
+                'gov_id' => !empty($data['gov_id']) ? trim($data['gov_id']) : null,
+            ];
         }
 
         fclose($handle);
+
+        if (!empty($parsedRows)) {
+            // Preload existing emails, roles, and gov IDs in 3 queries instead of N queries per row
+            $csvEmails = array_values(array_unique(array_column($parsedRows, 'email')));
+            $csvRoles = array_values(array_unique(array_column($parsedRows, 'role')));
+            $csvGovIds = array_values(array_unique(array_filter(array_column($parsedRows, 'gov_id'))));
+
+            $existingEmails = User::whereIn('email', $csvEmails)->pluck('email')->flip()->all();
+            $validRoles = Role::whereIn('name', $csvRoles)->pluck('id', 'name')->all();
+            $validGovIds = !empty($csvGovIds)
+                ? Gov::whereIn('id', $csvGovIds)->pluck('id')->flip()->all()
+                : [];
+
+            $now = now();
+            $usersToInsert = [];
+            $pendingAssignments = [];
+
+            foreach ($parsedRows as $item) {
+                $rn = $item['row_number'];
+
+                if (isset($existingEmails[$item['email']])) {
+                    $skipped++;
+                    $errors[] = "Row {$rn}: Email '{$item['email']}' already exists.";
+                    continue;
+                }
+
+                if (!isset($validRoles[$item['role']])) {
+                    $skipped++;
+                    $errors[] = "Row {$rn}: Role '{$item['role']}' does not exist.";
+                    continue;
+                }
+
+                // Mark email as seen to prevent duplicates within the same CSV
+                $existingEmails[$item['email']] = true;
+
+                $usersToInsert[] = [
+                    'name' => $item['name'],
+                    'email' => $item['email'],
+                    'password' => bcrypt($item['password']),
+                    'created_at' => $now,
+                    'updated_at' => $now,
+                ];
+
+                $pendingAssignments[$item['email']] = [
+                    'row_number' => $rn,
+                    'role_id' => $validRoles[$item['role']],
+                    'is_assessee' => $item['is_assessee'],
+                    'gov_id' => $item['gov_id'],
+                ];
+            }
+
+            if (!empty($usersToInsert)) {
+                DB::transaction(function () use ($usersToInsert, $pendingAssignments, $validGovIds, $now, &$errors, &$imported) {
+                    foreach (array_chunk($usersToInsert, 500) as $chunk) {
+                        User::insert($chunk);
+                    }
+
+                    $insertedEmails = array_keys($pendingAssignments);
+                    $userIdByEmail = User::whereIn('email', $insertedEmails)->pluck('id', 'email')->all();
+
+                    $rolePivotTable = config('permission.table_names.model_has_roles', 'model_has_roles');
+                    $rolePivotKey = config('permission.column_names.role_pivot_key') ?: 'role_id';
+                    $modelMorphKey = config('permission.column_names.model_morph_key', 'model_id');
+                    $morphClass = (new User())->getMorphClass();
+
+                    $roleRows = [];
+                    $assesseeRows = [];
+
+                    foreach ($pendingAssignments as $email => $meta) {
+                        $userId = $userIdByEmail[$email] ?? null;
+                        if (!$userId) {
+                            continue;
+                        }
+
+                        $roleRows[] = [
+                            $rolePivotKey => $meta['role_id'],
+                            'model_type' => $morphClass,
+                            $modelMorphKey => $userId,
+                        ];
+
+                        if ($meta['is_assessee']) {
+                            if ($meta['gov_id'] !== null) {
+                                if (isset($validGovIds[$meta['gov_id']])) {
+                                    $assesseeRows[] = [
+                                        'user_id' => $userId,
+                                        'gov_id' => $meta['gov_id'],
+                                        'created_at' => $now,
+                                        'updated_at' => $now,
+                                    ];
+                                } else {
+                                    $errors[] = "Row {$meta['row_number']}: User created but Gov ID '{$meta['gov_id']}' does not exist, assessee not assigned.";
+                                }
+                            } else {
+                                $errors[] = "Row {$meta['row_number']}: User created but Gov ID is missing, assessee not assigned.";
+                            }
+                        }
+
+                        $imported++;
+                    }
+
+                    foreach (array_chunk($roleRows, 500) as $chunk) {
+                        DB::table($rolePivotTable)->insert($chunk);
+                    }
+
+                    foreach (array_chunk($assesseeRows, 500) as $chunk) {
+                        Assessee::insert($chunk);
+                    }
+                });
+
+                app(PermissionRegistrar::class)->forgetCachedPermissions();
+            }
+        }
 
         $message = "{$imported} user(s) imported successfully.";
         if ($skipped > 0) {
