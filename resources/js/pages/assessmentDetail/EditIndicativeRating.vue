@@ -4,7 +4,7 @@ import { Head, Link, useForm } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Rocket, Save, ArrowLeft } from '@lucide/vue';
+import { Rocket, Save, ArrowLeft } from 'lucide-vue-next';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import AssessmentStepper from '@/components/AssessmentStepper.vue';
 import {
@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/select"
 import { can } from '@/lib/can';
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
-import { HelpCircle } from "@lucide/vue";
+import { HelpCircle } from "lucide-vue-next";
 
 const props = defineProps({
   assessment: Object as () => any,

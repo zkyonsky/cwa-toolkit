@@ -3,7 +3,7 @@ import { ref, computed, watch } from 'vue';
 import { Head, Link, useForm, usePage, router } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Rocket, Filter, RefreshCw, HelpCircle } from '@lucide/vue';
+import { Rocket, Filter, RefreshCw, HelpCircle } from 'lucide-vue-next';
 import AssessmentStepper from '@/components/AssessmentStepper.vue';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import {

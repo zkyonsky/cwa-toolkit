@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
-import { ChevronLeft, Save, Plus, Trash, HelpCircle } from '@lucide/vue';
+import { ChevronLeft, Save, Plus, Trash, HelpCircle } from 'lucide-vue-next';
 import { ref, onMounted } from 'vue';
 import AssessmentStepper from '@/components/AssessmentStepper.vue';
 import { can } from '@/lib/can';

@@ -3,7 +3,7 @@ import { ref } from 'vue';
 import { watchDebounced } from '@vueuse/core';
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
-import { Pencil, Trash, Plus, Rocket } from '@lucide/vue';
+import { Pencil, Trash, Plus, Rocket } from 'lucide-vue-next';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import Input from '@/components/ui/input/Input.vue';
 import {

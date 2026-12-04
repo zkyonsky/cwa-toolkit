@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
-import { Database, Trash, Plus, Rocket, Building, Banknote, LineChart, CreditCard, Calculator, BarChart, Pencil, Star, ClipboardList, ListChecks } from '@lucide/vue';
+import { Database, Trash, Plus, Rocket, Building, Banknote, LineChart, CreditCard, Calculator, BarChart, Pencil, Star, ClipboardList, ListChecks } from 'lucide-vue-next';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import {
   Table,

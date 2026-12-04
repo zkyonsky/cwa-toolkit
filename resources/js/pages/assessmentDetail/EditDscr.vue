@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue';
 import { Head, Link, useForm, router } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
-import { Rocket, Plus, ChevronLeft, Save, Trash, Pencil } from '@lucide/vue';
+import { Rocket, Plus, ChevronLeft, Save, Trash, Pencil } from 'lucide-vue-next';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import AssessmentStepper from '@/components/AssessmentStepper.vue';
 import { Textarea } from '@/components/ui/textarea';
@@ -19,7 +19,7 @@ import { Label } from '@/components/ui/label';
 import { Input } from '@/components/ui/input';
 import { can } from '@/lib/can';
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
-import { HelpCircle } from "@lucide/vue";
+import { HelpCircle } from "lucide-vue-next";
 
 const props = defineProps({
   assessment: Object as () => any,

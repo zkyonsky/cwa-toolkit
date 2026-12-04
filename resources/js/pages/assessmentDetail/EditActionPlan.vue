@@ -1,14 +1,17 @@
 <script setup lang="ts">
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
-import { ChevronLeft, Save, Plus, Trash } from '@lucide/vue';
-import { ref, computed, watch, nextTick, onMounted } from 'vue';
+import { ChevronLeft, Save, Plus, Trash } from 'lucide-vue-next';
+import { ref, computed, watch, nextTick, onMounted, defineAsyncComponent } from 'vue';
 import AssessmentStepper from '@/components/AssessmentStepper.vue';
-import { QuillEditor } from '@vueup/vue-quill';
 import '@vueup/vue-quill/dist/vue-quill.snow.css';
 import { can } from '@/lib/can';
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
-import { HelpCircle } from "@lucide/vue";
+import { HelpCircle } from "lucide-vue-next";
+
+const QuillEditor = defineAsyncComponent(() =>
+    import('@vueup/vue-quill').then((m) => m.QuillEditor),
+);
 
 const props = defineProps<{
     assessment: { id: number, assessee: { gov: { name: string } } },

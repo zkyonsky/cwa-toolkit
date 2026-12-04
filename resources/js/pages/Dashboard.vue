@@ -2,7 +2,7 @@
 import { Head, router } from '@inertiajs/vue3';
 import { dashboard } from '@/routes';
 import { ref, watch, computed } from 'vue';
-import { TrendingUp, DollarSign, Star, Award, Building2, CalendarDays, CheckCircle, FileBarChart } from '@lucide/vue';
+import { TrendingUp, DollarSign, Star, Award, Building2, CalendarDays, CheckCircle, FileBarChart } from 'lucide-vue-next';
 import {
     Select,
     SelectContent,

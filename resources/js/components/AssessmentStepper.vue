@@ -3,7 +3,7 @@ import { Link } from '@inertiajs/vue3';
 import {
     Pencil, Building, Banknote, LineChart, BarChart,
     CreditCard, Calculator, Star, ClipboardList, Check, FileText
-} from '@lucide/vue';
+} from 'lucide-vue-next';
 import { computed } from 'vue';
 
 const props = defineProps<{

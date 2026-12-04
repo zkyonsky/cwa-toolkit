@@ -3,7 +3,7 @@ import { ref, computed, watch, nextTick } from 'vue';
 import { Head, useForm, Link, router } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Save, ArrowLeft, Plus, HelpCircle, Trash } from '@lucide/vue';
+import { Save, ArrowLeft, Plus, HelpCircle, Trash } from 'lucide-vue-next';
 import AssessmentStepper from '@/components/AssessmentStepper.vue';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card"

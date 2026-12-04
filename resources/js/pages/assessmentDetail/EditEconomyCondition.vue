@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Head, Link, useForm, router } from '@inertiajs/vue3';
 import { Button } from '@/components/ui/button';
-import { ChevronLeft, Save, Plus, HelpCircle, Trash } from '@lucide/vue';
+import { ChevronLeft, Save, Plus, HelpCircle, Trash } from 'lucide-vue-next';
 import { computed, ref } from 'vue';
 import AssessmentStepper from '@/components/AssessmentStepper.vue';
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card"
